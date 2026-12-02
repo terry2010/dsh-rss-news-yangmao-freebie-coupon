@@ -1,6 +1,6 @@
 {
   "name": "dsh-rss-news-yangmao-freebie-coupon",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "Apache-2.0",
   "description": "dsh companion plugin: 每日羊毛 — 炊事班羊毛/优惠情报同步、看板、订阅命中推送、投稿跟踪、羊毛日报快报供给",
   "type": "module",

@@ -123,7 +123,7 @@ async function status() {
   try {
     const s = await api('/status');
     const dot = $('#dot'), info = $('#syncinfo');
-    dot.className = 'syncdot' + (s.lastError ? ' err' : '');
+    dot.className = 'syncdot' + (s.lastError ? ' is-err' : '');
     info.textContent = s.lastError
       ? `同步异常：${s.lastError.slice(0, 40)}`
       : `rev ${s.pulledRev} · active ${s.manifest?.active ?? '-'} · ${s.lastOkAt ? new Date(s.lastOkAt).toLocaleTimeString() : ''}`;
@@ -136,7 +136,7 @@ async function status() {
       f.apiBase.value = s.cfg.apiBase; f.dataBase.value = s.cfg.dataBase; f.syncSec.value = s.cfg.syncSec;
     }
     $('#cfgInfo').textContent = `manifest rev=${s.manifest?.rev ?? '-'} datarev=${s.manifest?.datarev ?? '-'} · 上次成功 ${s.lastOkAt ?? '-'}`;
-  } catch { $('#dot').className = 'syncdot err'; $('#syncinfo').textContent = 'API 不可达'; }
+  } catch { $('#dot').className = 'syncdot is-err'; $('#syncinfo').textContent = 'API 不可达'; }
 }
 
 /* ---------- 订阅 ---------- */
