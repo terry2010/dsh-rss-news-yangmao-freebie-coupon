@@ -1,5 +1,5 @@
-/* 每日羊毛看板 SPA — 走本插件 /dsh-rss-news-yangmao-freebie-coupon/api/* */
-const BASE = '/dsh-rss-news-yangmao-freebie-coupon';
+/* 每日羊毛看板 SPA — 走认证连接路由 /api/rss-news-yangmao/*（宿主 owner 认证） */
+const BASE = '/api/rss-news-yangmao';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
@@ -64,7 +64,7 @@ function card(it) {
     </div>`;
   $$('.acts button', el).forEach((b) => b.onclick = async () => {
     const m = b.dataset.m;
-    await post('/api/marks', { id: it.id, [m]: m === 'hidden' ? !it.marks.hidden : !it.marks[m] });
+    await post('/marks', { id: it.id, [m]: m === 'hidden' ? !it.marks.hidden : !it.marks[m] });
     refresh(false);
   });
   return el;
@@ -76,7 +76,7 @@ async function refresh(reset = true) {
   if (channel) sp.set('channel', channel);
   if (q) sp.set('q', q);
   try {
-    const r = await api('/api/items?' + sp);
+    const r = await api('/items?' + sp);
     state.counts = r.counts; state.channels = r.channels;
     paintCounts(); paintChips();
     if (reset) $('#list').innerHTML = '';
@@ -121,7 +121,7 @@ function paintChips() {
 /* ---------- 状态栏 ---------- */
 async function status() {
   try {
-    const s = await api('/api/status');
+    const s = await api('/status');
     const dot = $('#dot'), info = $('#syncinfo');
     dot.className = 'syncdot' + (s.lastError ? ' err' : '');
     info.textContent = s.lastError
@@ -141,7 +141,7 @@ async function status() {
 
 /* ---------- 订阅 ---------- */
 async function subs() {
-  const r = await api('/api/subs');
+  const r = await api('/subs');
   $('#subN').textContent = r.items.length;
   $('#subList').innerHTML = r.items.map((s) => `
     <div class="subrow">
@@ -151,11 +151,11 @@ async function subs() {
       <button data-del="${s.id}">删除</button>
     </div>`).join('') || '<div class="empty">还没有订阅规则</div>';
   $$('#subList [data-del]').forEach((b) => b.onclick = async () => {
-    await api(`/api/subs?id=${b.dataset.del}`, { method: 'DELETE' }); subs(); refresh();
+    await api(`/subs?id=${b.dataset.del}`, { method: 'DELETE' }); subs(); refresh();
   });
   $$('#subList input[type=checkbox]').forEach((c) => c.onchange = async () => {
     const s = r.items.find((x) => x.id === Number(c.dataset.id));
-    await post('/api/subs', { id: s.id, keywords: s.keywords, channels: s.channels, enabled: c.checked });
+    await post('/subs', { id: s.id, keywords: s.keywords, channels: s.channels, enabled: c.checked });
     refresh();
   });
 }
@@ -163,7 +163,7 @@ $('#subForm').onsubmit = async (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
   const channels = f.get('channel') ? [f.get('channel')] : [];
-  await post('/api/subs', { keywords: String(f.get('keywords') || ''), channels });
+  await post('/subs', { keywords: String(f.get('keywords') || ''), channels });
   e.target.reset(); subs(); refresh();
 };
 
@@ -171,7 +171,7 @@ $('#subForm').onsubmit = async (e) => {
 const SUB_ST = { new: '已受理', extracting: '抓取中', pending: '待审核', approved: '已上架 🚀',
   duplicated: '重复', rejected: '未通过', failed: '失败' };
 async function submissions() {
-  const r = await api('/api/submissions');
+  const r = await api('/submissions');
   $('#submN').textContent = r.items.length;
   $('#submList').innerHTML = r.items.map((s) => `
     <div class="submrow">
@@ -181,14 +181,14 @@ async function submissions() {
       <button data-del="${esc(s.id)}">移除</button>
     </div>`).join('') || '<div class="empty">还没有投稿记录</div>';
   $$('#submList [data-del]').forEach((b) => b.onclick = async () => {
-    await api(`/api/submissions?id=${encodeURIComponent(b.dataset.del)}`, { method: 'DELETE' });
+    await api(`/submissions?id=${encodeURIComponent(b.dataset.del)}`, { method: 'DELETE' });
     submissions();
   });
 }
 $('#trackForm').onsubmit = async (e) => {
   e.preventDefault();
   const id = new FormData(e.target).get('id');
-  const r = await post('/api/track', { id });
+  const r = await post('/track', { id });
   if (!r.ok) alert(r.error || '跟踪失败');
   e.target.reset(); submissions();
 };
@@ -199,7 +199,7 @@ $('#dlgForm').onsubmit = async (e) => {
   const f = new FormData(e.target);
   $('#dlgMsg').textContent = '提交中…';
   try {
-    const r = await post('/api/submit', { url: f.get('url'), note: f.get('note'), notifyEmail: f.get('notifyEmail') });
+    const r = await post('/submit', { url: f.get('url'), note: f.get('note'), notifyEmail: f.get('notifyEmail') });
     $('#dlgMsg').innerHTML = r.ok
       ? `<span style="color:var(--ok)">已受理！ID：<code>${esc(r.id)}</code></span>`
       : `<span style="color:var(--danger)">${esc(r.error || '失败')}</span>`;
@@ -211,10 +211,10 @@ $('#dlgForm').onsubmit = async (e) => {
 $('#cfgForm').onsubmit = async (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
-  await post('/api/settings', { apiBase: f.get('apiBase'), dataBase: f.get('dataBase'), syncSec: Number(f.get('syncSec')) });
+  await post('/settings', { apiBase: f.get('apiBase'), dataBase: f.get('dataBase'), syncSec: Number(f.get('syncSec')) });
   status();
 };
-$('#btnSync').onclick = async () => { await post('/api/sync'); setTimeout(status, 1500); };
+$('#btnSync').onclick = async () => { await post('/sync'); setTimeout(status, 1500); };
 
 /* ---------- tabs / search / paging ---------- */
 $$('#tabs button').forEach((b) => b.onclick = () => {

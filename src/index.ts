@@ -17,6 +17,7 @@ import { dispatchFresh } from './notify.js'
 import { SubmissionTracker } from './submissions.js'
 import { briefDef, briefItems } from './brief.js'
 import { mountUi, type WebServerLike } from './ui.js'
+import { fakeWsCapture, mountCapturedStatic, mountCapturedConn, type ConnectionLike } from './conn-api.js'
 
 export const name = 'rss-news-yangmao'
 export const inject: string[] = []
@@ -101,12 +102,17 @@ function bootstrap(ctx: Context, log: ReturnType<Context['logger']>) {
     log.warn('rndSources apiVersion < 2: 羊毛日报未注册（升级 dsh-rss-news-daily）')
   }
 
+  // 认证连接架构：handler 一字不动捕获进 fake webServer——/api 走 conn exact 认证路由，
+  // 静态透传回真实 webServer（对齐 zhuikan/kuaixun 迁移模式）
+  const { ws: fake, captured } = fakeWsCapture()
+  mountUi(fake, log, { db, syncer, tracker, cfg: cfgHandle, manualSync: () => void syncer.tick() })
   ctx.inject(['webServer'], (c) => {
-    const dispose = mountUi(
-      (c as unknown as { webServer: WebServerLike }).webServer, log,
-      { db, syncer, tracker, cfg: cfgHandle, manualSync: () => void syncer.tick() },
-    )
-    c.effect(() => dispose)
+    c.effect(() => mountCapturedStatic((c as unknown as { webServer: WebServerLike }).webServer, captured))
+  })
+  ctx.inject(['connection'], (c) => {
+    const conn = (c as unknown as { connection?: ConnectionLike }).connection
+    if (!conn) return
+    c.effect(() => mountCapturedConn(conn, captured))
   })
   ctx.effect(() => () => {
     if (syncTimer) clearInterval(syncTimer)
